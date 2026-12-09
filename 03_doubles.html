@@ -140,6 +140,12 @@ input:focus,select:focus{border-color:#0071e3;box-shadow:0 0 0 2px rgba(0,113,22
     <div id="edit-banner" class="info-banner" style="display:none">✏️ <span id="edit-banner-text"></span></div>
     <div class="page-title"><h2>第48回相模原バドミントンオープンダブルス大会</h2><p>すべての項目が必須です</p></div>
     <div class="section-card"><div class="section-title">申込代表者</div>
+      <div id="prefill-box" style="background:#f0f7ff;border:1px solid #b6d4fe;border-radius:10px;padding:12px 14px;margin-bottom:14px">
+        <div style="font-weight:700;font-size:14px;margin-bottom:4px">過去の申込から仮入力（任意）</div>
+        <div style="font-size:12px;color:#555;margin-bottom:8px">以前の申込と同じ「代表者氏名」と「メールアドレス」を下の欄に入力して押すと、代表者情報と前回のエントリーを仮入力します。一致しない場合は何も表示されません。</div>
+        <button type="button" onclick="doPrefill()" style="padding:8px 14px;border:0;border-radius:8px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer">過去の申込から仮入力する</button>
+        <div id="prefill-msg" style="font-size:13px;margin-top:8px;display:none"></div>
+      </div>
       <div class="field-group"><div class="field"><label>代表者氏名 <span class="req">*</span></label><input id="rep-name" type="text" placeholder="山田 太郎"></div><div class="field"><label>所属クラブ・チーム <span class="req">*</span></label><input id="rep-club" type="text" placeholder="〇〇バドミントンクラブ"></div></div>
       <div class="field-group"><div class="field"><label>メールアドレス <span class="req">*</span></label><input id="rep-email" type="email" placeholder="example@email.com"></div><div class="field"><label>電話番号 <span class="req">*</span></label><input id="rep-tel" type="tel" placeholder="090-0000-0000"></div></div>
       <div class="field-group full"><div class="field"><label>住所 <span class="req">*</span></label><input id="rep-addr" type="text" placeholder="神奈川県相模原市〇〇区…"></div></div>
@@ -282,7 +288,7 @@ function goTop(){
   editingId=null;
   ['rep-name','rep-club','rep-email','rep-tel','rep-addr'].forEach(function(id){sv(id,'');});
   var eb=document.getElementById('edit-banner');if(eb)eb.style.display='none';
-  var cb=document.getElementById('cancel-btn-row');if(cb)cb.style.display='none';
+  var cb=document.getElementById('cancel-btn-row');if(cb)cb.style.display='none';var pb=document.getElementById('prefill-box');if(pb)pb.style.display='block';var pm=document.getElementById('prefill-msg');if(pm)pm.style.display='none';
   var fsb=document.getElementById('final-submit-btn');if(fsb)fsb.textContent='この内容で申し込む ✓';
   showPage('page-top');
 }
@@ -342,7 +348,7 @@ async function loadEditForm(app){
   var entryCount=app.entries?app.entries.length:0;
   var countLabel=entryCount>0?'　エントリー数：'+entryCount+'件':'';
   if(eb){eb.style.display='block';document.getElementById('edit-banner-text').textContent='変更モード：'+app.repName+' さんの申込を編集中'+countLabel;}
-  var cb=document.getElementById('cancel-btn-row');if(cb)cb.style.display='block';
+  var cb=document.getElementById('cancel-btn-row');if(cb)cb.style.display='block';var pb=document.getElementById('prefill-box');if(pb)pb.style.display='none';
   var fsb=document.getElementById('final-submit-btn');if(fsb)fsb.textContent='変更を保存する ✓';
   initFormForEdit(app);showPage('page-form');
 }
@@ -548,7 +554,7 @@ function initPlayerList(){var l=document.getElementById('player-list');if(l){l.i
 
 function renderTop(){var cb=document.getElementById('closed-banner');var fb=document.getElementById('start-form-btn');if(cb)cb.style.display=status.open?'none':'block';if(fb)fb.style.display=status.open?'block':'none';}
 
-function startForm(){if(!status.open)return;editingId=null;['rep-name','rep-club','rep-email','rep-tel','rep-addr'].forEach(function(id){sv(id,'');});var eb=document.getElementById('edit-banner');if(eb)eb.style.display='none';var cb=document.getElementById('cancel-btn-row');if(cb)cb.style.display='none';var fsb=document.getElementById('final-submit-btn');if(fsb)fsb.textContent='この内容で申し込む ✓';currentEvent=EVENTS[0];
+function startForm(){if(!status.open)return;editingId=null;['rep-name','rep-club','rep-email','rep-tel','rep-addr'].forEach(function(id){sv(id,'');});var eb=document.getElementById('edit-banner');if(eb)eb.style.display='none';var cb=document.getElementById('cancel-btn-row');if(cb)cb.style.display='none';var pb=document.getElementById('prefill-box');if(pb)pb.style.display='block';var pm=document.getElementById('prefill-msg');if(pm)pm.style.display='none';var fsb=document.getElementById('final-submit-btn');if(fsb)fsb.textContent='この内容で申し込む ✓';currentEvent=EVENTS[0];
 
 
 (function(){var l=document.getElementById('entry-list-doubles-open');if(!l)return;l.innerHTML='';var b=document.createElement('div');b.className='entry-block';b.dataset.ev='doubles-open';b.innerHTML=buildEntryHTML('doubles-open',null);l.appendChild(b);bindAgeEvents(b,'doubles-open');updateEntryLabels('doubles-open');})();
@@ -558,6 +564,31 @@ function initFormForEdit(app){currentEvent=app.eventKey||EVENTS[0];
 
 if(app.eventKey==='doubles-open'){var l=document.getElementById('entry-list-doubles-open');if(l){l.innerHTML='';var entries=app.entries||[null];entries.forEach(function(eData){var b=document.createElement('div');b.className='entry-block';b.dataset.ev='doubles-open';b.innerHTML=buildEntryHTML('doubles-open',eData);l.appendChild(b);bindAgeEvents(b,'doubles-open');});updateEntryLabels('doubles-open');}}
 updateAddEntryBtn(currentEvent);}
+
+
+var prefillBusy=false;
+async function doPrefill(){
+  if(prefillBusy)return;
+  var msg=document.getElementById('prefill-msg');
+  function show(t,ok){if(!msg)return;msg.style.display='block';msg.style.color=ok?'#1a7f37':'#d70015';msg.textContent=t;}
+  var name=(document.getElementById('rep-name').value||'').trim();
+  var mail=(document.getElementById('rep-email').value||'').trim();
+  if(!name||!mail){show('先に「代表者氏名」と「メールアドレス」を入力してください。',false);return;}
+  if(editingId){show('変更モードでは使えません。',false);return;}
+  prefillBusy=true;show('照会中…',true);
+  try{
+    var ev=currentEvent||EVENTS[0];
+    var res=await gasPost({action:'prefill',repName:name,repEmail:mail,eventKey:ev});
+    if(!res||!res.ok)throw new Error('server');
+    if(!res.found){show('一致する過去の申込が見つかりませんでした。氏名・メールアドレスが前回の申込と同じか確認してください。',false);return;}
+    sv('rep-club',res.repClub);sv('rep-tel',res.repTel);sv('rep-addr',res.repAddr);
+    if(typeof bindTelInputs==='function'){var t=document.getElementById('rep-tel');if(t&&typeof formatTel==='function')t.value=formatTel(t.value);}
+    var n=0;
+    if(res.entries&&res.entries.length){initFormForEdit({eventKey:ev,entries:res.entries});n=res.entries.length;}
+    show('前回の内容を仮入力しました（代表者情報'+(n?'＋エントリー'+n+'件':'')+'）。内容を確認・修正してから送信してください。',true);
+  }catch(e){show('照会に失敗しました。時間をおいてもう一度お試しください。',false);}
+  finally{prefillBusy=false;}
+}
 
 function validateForm(){
   var errors=[];
