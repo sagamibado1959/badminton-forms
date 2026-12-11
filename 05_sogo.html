@@ -124,8 +124,8 @@ input:focus,select:focus{border-color:#0071e3;box-shadow:0 0 0 2px rgba(0,113,22
 
   <div class="page active" id="page-top">
     <div class="page-title" style="margin-top:1rem"><h2>相模原総合バドミントン選手権大会</h2><p>下のボタンから申し込みを開始してください</p></div>
-    <div id="closed-banner" class="section-card" style="display:none;background:#fff3cd;border-color:#ffc107;text-align:center;padding:1.5rem"><p style="font-weight:600;color:#856404;font-size:16px">⚠️ 現在、申込受付を停止しています</p><p style="color:#856404;font-size:13px;margin-top:4px">受付期間外のためお申込みいただけません</p></div>
-    <div class="section-card" style="padding:1rem"><p style="font-size:13px;color:#6e6e73;margin-bottom:1rem">出場種目：<strong>小学生シングルス</strong>　<strong>一般シングルス</strong>　<strong>一般ダブルス</strong></p><button id="start-form-btn" class="go-confirm-btn" onclick="startForm()" style="width:100%">申し込みを開始する →</button></div>
+    <div id="closed-banner" class="section-card" style="display:none;background:#fff3cd;border-color:#ffc107;text-align:center;padding:1.5rem"><p id="closed-title" style="font-weight:600;color:#856404;font-size:16px">⚠️ 現在、申込受付を停止しています</p><p style="color:#856404;font-size:13px;margin-top:4px">受付期間外のためお申込みいただけません</p></div>
+    <div class="section-card" style="padding:1rem"><p style="font-size:13px;color:#6e6e73;margin-bottom:1rem">出場種目：<strong>小学生シングルス</strong>　<strong>一般シングルス</strong>　<strong>一般ダブルス</strong></p><p id="period-text" style="display:none;font-size:13px;color:#0a58ca;font-weight:600;margin-bottom:10px"></p><button id="start-form-btn" class="go-confirm-btn" onclick="startForm()" style="width:100%">申し込みを開始する →</button></div>
   </div>
 
   <div class="page" id="page-search">
@@ -187,7 +187,13 @@ input:focus,select:focus{border-color:#0071e3;box-shadow:0 0 0 2px rgba(0,113,22
       <button class="admin-tab" id="tab-list-btn" onclick="switchAdminTab('tab-list')">申込一覧</button>
     </div>
     <div class="admin-tab-panel active" id="tab-status-panel">
-      <div class="section-card"><div class="section-title">申込受付の切り替え</div>
+      <div class="section-card"><div class="section-title">受付期間（自動で開始・終了）</div>
+        <p style="font-size:12px;color:#6e6e73;margin-bottom:10px">開始・終了の日時を設定すると、その時刻に自動で受付が始まり、終わります（日本時間）。空欄なら制限なしです。</p>
+        <div class="field-group"><div class="field"><label>受付開始日時</label><input id="period-start" type="datetime-local"></div><div class="field"><label>受付終了日時</label><input id="period-end" type="datetime-local"></div></div>
+        <button type="button" class="go-confirm-btn" onclick="savePeriod()" style="width:100%;margin-top:10px">受付期間を保存する</button>
+        <div id="period-save-msg" style="font-size:13px;margin-top:8px"></div>
+      </div>
+      <div class="section-card"><div class="section-title">手動で受付を停止する（ONで受付／OFFで強制停止）</div>
         <div class="toggle-row"><div><p style="font-size:14px;font-weight:600">相模原総合バドミントン選手権大会</p><p style="font-size:12px;color:#6e6e73;margin-top:2px">小学生シングルス　一般シングルス　一般ダブルス</p></div>
           <div class="toggle-wrap"><span class="toggle-label open" id="status-label">受付中</span>
             <label class="toggle"><input type="checkbox" id="status-toggle" checked onchange="toggleStatus()"><span class="toggle-slider"></span></label>
@@ -498,7 +504,7 @@ function adminLogin(){
   if(pw===ADMIN_PASSWORD){document.getElementById('login-err').style.display='none';document.getElementById('admin-pw').value='';showAdminPanel();}
   else document.getElementById('login-err').style.display='block';
 }
-function showAdminPanel(){showPage('page-admin');switchAdminTab('tab-status');}
+function showAdminPanel(){showPage('page-admin');switchAdminTab('tab-status');fillPeriodAdmin();}
 function switchAdminTab(tab){
   document.querySelectorAll('.admin-tab').forEach(function(b){b.classList.remove('active');});
   document.querySelectorAll('.admin-tab-panel').forEach(function(p){p.classList.remove('active');});
@@ -534,13 +540,7 @@ async function adminDeleteApp(id,btn){
     else{alert('削除に失敗しました');btn.disabled=false;btn.textContent='🗑 削除';}
   }catch(e){alert('通信エラー');btn.disabled=false;btn.textContent='🗑 削除';}
 }
-function toggleStatus(){
-  status.open=document.getElementById('status-toggle').checked;
-  var lbl=document.getElementById('status-label');
-  lbl.textContent=status.open?'受付中':'停止中';
-  lbl.className='toggle-label '+(status.open?'open':'closed');
-  renderTop();
-}
+function toggleStatus(){var on=document.getElementById('status-toggle').checked;var lbl=document.getElementById('status-label');lbl.textContent=on?'受付する':'停止中';lbl.className='toggle-label '+(on?'open':'closed');}
 
 const GAS_URL='https://script.google.com/macros/s/AKfycbwAJwlm94Ug6v2UREWFnJUGbFDT7pC7JQbUOuJ8_5T_-2uhOjrTMnBRabXP1Vz6jDnJ1w/exec';
 const ADMIN_PASSWORD='sagamibado1959';
@@ -593,6 +593,48 @@ async function doPrefill(){
   finally{prefillBusy=false;}
 }
 
+
+const period={start:'',end:'',forceClosed:false,loaded:false};
+function fmtP(s){if(!s)return '';var d=s.replace('T',' ').split(' ');var a=d[0].split('-');return a[0]+'年'+(+a[1])+'月'+(+a[2])+'日 '+d[1];}
+function periodState(){
+  if(period.forceClosed)return {open:false,why:'現在、申込受付を停止しています'};
+  var now=Date.now();
+  if(period.start&&now<new Date(period.start+':00+09:00').getTime())return {open:false,why:'申込受付はまだ始まっていません（'+fmtP(period.start)+' から受付開始）'};
+  if(period.end&&now>new Date(period.end+':59+09:00').getTime())return {open:false,why:'申込受付は終了しました（'+fmtP(period.end)+' まで）'};
+  return {open:true,why:''};
+}
+function applyPeriod(){
+  var st=periodState();status.open=st.open;
+  var t=document.getElementById('closed-title');if(t)t.textContent='⚠️ '+(st.why||'現在、申込受付を停止しています');
+  var pt=document.getElementById('period-text');
+  if(pt){pt.textContent=(period.start||period.end)?('受付期間：'+(fmtP(period.start)||'指定なし')+' ～ '+(fmtP(period.end)||'指定なし')):'';pt.style.display=pt.textContent?'block':'none';}
+  renderTop();
+}
+async function loadPeriod(){
+  try{var r=await gasPost({action:'getperiod',tournamentName:TOURNAMENT_NAME});
+    if(r&&r.ok){period.start=r.start||'';period.end=r.end||'';period.forceClosed=!!r.forceClosed;period.loaded=true;}
+  }catch(e){}
+  applyPeriod();
+}
+function fillPeriodAdmin(){
+  var a=document.getElementById('period-start'),b=document.getElementById('period-end');
+  if(a)a.value=period.start;if(b)b.value=period.end;
+  var tg=document.getElementById('status-toggle');
+  if(tg){tg.checked=!period.forceClosed;var l=document.getElementById('status-label');if(l){l.textContent=tg.checked?'受付する':'停止中';l.className='toggle-label '+(tg.checked?'open':'closed');}}
+}
+async function savePeriod(){
+  var s=document.getElementById('period-start').value,e=document.getElementById('period-end').value;
+  var m=document.getElementById('period-save-msg');
+  if(s&&e&&s>=e){m.style.color='#d70015';m.textContent='終了日時は開始日時より後にしてください。';return;}
+  var fc=!document.getElementById('status-toggle').checked;
+  m.style.color='#555';m.textContent='保存中…';
+  try{var r=await gasPost({action:'setperiod',password:ADMIN_PASSWORD,tournamentName:TOURNAMENT_NAME,start:s,end:e,forceClosed:fc});
+    if(!r||!r.ok)throw new Error(r&&r.error==='auth'?'認証エラー（GASのパスワードを確認）':'保存に失敗');
+    period.start=s;period.end=e;period.forceClosed=fc;applyPeriod();
+    m.style.color='#1a7f37';m.textContent='保存しました。'+(s||e?'受付期間：'+(fmtP(s)||'指定なし')+' ～ '+(fmtP(e)||'指定なし'):'受付期間の制限はありません。');
+  }catch(err){m.style.color='#d70015';m.textContent=err.message+'（GAS v6 が反映されているか確認してください）';}
+}
+
 function validateForm(){
   var EXC='#page-confirm,.page-confirm,#page-search,#page-admin,#page-admin-login,#prefill-box,#cancel-btn-row,#edit-banner';
   var targets=[];
@@ -638,9 +680,9 @@ var panel=document.getElementById('panel-'+activeEv);var appId=editingId||genera
 var appData={id:appId,tournamentKey:TOURNAMENT_KEY,tournamentName:TOURNAMENT_NAME,eventKey:activeEv,eventLabel:EVENT_LABELS[activeEv]||'',repName:v('rep-name'),repClub:v('rep-club'),repEmail:v('rep-email'),repTel:v('rep-tel'),repAddr:v('rep-addr')};
 if(activeEv==='elementary'){appData.players=Array.from(panel.querySelectorAll('.player-block')).map(function(b){var ae=b.querySelector('.p-age');return{sei:b.querySelector('.p-sei').value,mei:b.querySelector('.p-mei').value,fsei:b.querySelector('.p-fsei').value,fmei:b.querySelector('.p-fmei').value,dob:b.querySelector('.p-dob').value,age:ae?ae.textContent:'',grade:b.querySelector('select[id^="grade"]').value,gender:b.querySelector('.p-gender').value,club:b.querySelector('.p-club').value};});appData.entries=appData.players;}else{var listEl=panel.querySelector('#entry-list-'+activeEv)||panel;appData.entries=Array.from(listEl.querySelectorAll('.entry-block')).map(function(b){return collectEntry(b,activeEv);});}
 var btn=document.getElementById('final-submit-btn');if(btn){btn.disabled=true;btn.innerHTML='<span class="spinner"></span>送信中...';}
-try{var action=editingId?'update':'submit';var res=await gasPost(Object.assign({action:action},appData));if(!res.ok)throw new Error('サーバーエラー');var isEdit=!!editingId;document.getElementById('complete-title').textContent=isEdit?'変更を保存しました':'申し込みを受け付けました';document.getElementById('complete-msg').textContent=isEdit?'申込内容を更新しました。':'';document.getElementById('complete-id').textContent='申込。1D：'+appId+'　代表者：'+v('rep-name');document.getElementById('complete-overlay').style.display='flex';}catch(e){alert('送信に失敗しました。\n'+e.message);}finally{if(btn){btn.disabled=false;btn.textContent=editingId?'変更を保存する ✓':'この内容で申し込む ✓';}}}
+try{var action=editingId?'update':'submit';var res=await gasPost(Object.assign({action:action},appData));if(res&&res.closed){loadPeriod();throw new Error(res.message||'受付期間外です');}if(!res.ok)throw new Error('サーバーエラー');var isEdit=!!editingId;document.getElementById('complete-title').textContent=isEdit?'変更を保存しました':'申し込みを受け付けました';document.getElementById('complete-msg').textContent=isEdit?'申込内容を更新しました。':'';document.getElementById('complete-id').textContent='申込ID：'+appId+'　代表者：'+v('rep-name');document.getElementById('complete-overlay').style.display='flex';}catch(e){alert('送信に失敗しました。\n'+e.message);}finally{if(btn){btn.disabled=false;btn.textContent=editingId?'変更を保存する ✓':'この内容で申し込む ✓';}}}
 
-window.addEventListener('DOMContentLoaded',function(){renderTop();setTimeout(bindTelInputs,200);});
+window.addEventListener('DOMContentLoaded',function(){renderTop();loadPeriod();setInterval(applyPeriod,30000);setTimeout(bindTelInputs,200);});
 
 </script>
 </body>
