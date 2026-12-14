@@ -150,9 +150,8 @@ input:focus,select:focus{border-color:#0071e3;box-shadow:0 0 0 2px rgba(0,113,22
       <div class="field-group"><div class="field"><label>メールアドレス <span class="req">*</span></label><input id="rep-email" type="email" placeholder="example@email.com"></div><div class="field"><label>電話番号 <span class="req">*</span></label><input id="rep-tel" type="tel" placeholder="090-0000-0000"></div></div>
       <div class="field-group full"><div class="field"><label>住所 <span class="req">*</span></label><input id="rep-addr" type="text" placeholder="神奈川県相模原市〇〇区…"></div></div>
     </div>
-    <div class="tab-row" id="event-tabs" role="tablist"><button class="tab active" onclick="switchTab('elementary')">小学生シングルス</button><button class="tab" onclick="switchTab('singles')">一般シングルス</button><button class="tab" onclick="switchTab('doubles')">一般ダブルス</button></div>
-    <div id="panel-elementary" class="tab-panel active"><div class="section-card"><div class="section-title">参加選手一覧 <span class="count-badge" id="player-count">0名</span></div><div class="notice">最大30名まで一括申込可能</div><div id="player-list"></div><button class="add-btn" id="add-player-btn" onclick="addPlayer()">＋ 選手を追加</button></div></div>
-    <div id="panel-singles" class="tab-panel"><div id="entry-list-singles"></div></div>
+    <div class="tab-row" id="event-tabs" role="tablist"><button class="tab active" onclick="switchTab('singles')">一般シングルス</button><button class="tab" onclick="switchTab('doubles')">一般ダブルス</button></div>
+    <div id="panel-singles" class="tab-panel active"><div id="entry-list-singles"></div></div>
     <div id="panel-doubles" class="tab-panel"><div id="entry-list-doubles"></div></div>
         <div class="btn-row">
       <button class="add-entry-btn" id="add-entry-btn" onclick="addEntry()" style="display:none">＋ <span id="add-entry-label">エントリーを追加</span></button>
@@ -546,8 +545,8 @@ const GAS_URL='https://script.google.com/macros/s/AKfycbwAJwlm94Ug6v2UREWFnJUGbF
 const ADMIN_PASSWORD='sagamibado1959';
 const TOURNAMENT_KEY='sogo';
 const TOURNAMENT_NAME='相模原総合バドミントン選手権大会';
-const EVENTS=["elementary", "singles", "doubles"];
-currentEvent='elementary';
+const EVENTS=["singles", "doubles"];
+currentEvent='singles';
 
 function switchTab(ev){currentEvent=ev;document.querySelectorAll('#event-tabs .tab').forEach(function(b,i){b.classList.toggle('active',EVENTS[i]===ev);});document.querySelectorAll('[id^="panel-"]').forEach(function(p){p.classList.remove('active');});document.getElementById('panel-'+ev).classList.add('active');updateAddEntryBtn(ev);}
 
@@ -564,8 +563,8 @@ initPlayerList();
 updateAddEntryBtn(currentEvent);showPage('page-form');setTimeout(bindTelInputs,100);}
 
 function initFormForEdit(app){currentEvent=app.eventKey||EVENTS[0];
-switchTab(app.eventKey||EVENTS[0]);
-if(app.players&&app.players.length>0){document.getElementById('player-list').innerHTML='';app.players.forEach(function(p){addPlayerWithData(p);});}else{initPlayerList();}if(app.eventKey==='singles'){var l=document.getElementById('entry-list-singles');if(l){l.innerHTML='';var entries=app.entries||[null];entries.forEach(function(eData){var b=document.createElement('div');b.className='entry-block';b.dataset.ev='singles';b.innerHTML=buildEntryHTML('singles',eData);l.appendChild(b);bindAgeEvents(b,'singles');});updateEntryLabels('singles');}}if(app.eventKey==='doubles'){var l=document.getElementById('entry-list-doubles');if(l){l.innerHTML='';var entries=app.entries||[null];entries.forEach(function(eData){var b=document.createElement('div');b.className='entry-block';b.dataset.ev='doubles';b.innerHTML=buildEntryHTML('doubles',eData);l.appendChild(b);bindAgeEvents(b,'doubles');});updateEntryLabels('doubles');}}
+switchTab(EVENTS.indexOf(app.eventKey)>=0?app.eventKey:EVENTS[0]);
+if(app.players&&app.players.length>0&&document.getElementById('player-list')){document.getElementById('player-list').innerHTML='';app.players.forEach(function(p){addPlayerWithData(p);});}else{initPlayerList();}if(app.eventKey==='singles'){var l=document.getElementById('entry-list-singles');if(l){l.innerHTML='';var entries=app.entries||[null];entries.forEach(function(eData){var b=document.createElement('div');b.className='entry-block';b.dataset.ev='singles';b.innerHTML=buildEntryHTML('singles',eData);l.appendChild(b);bindAgeEvents(b,'singles');});updateEntryLabels('singles');}}if(app.eventKey==='doubles'){var l=document.getElementById('entry-list-doubles');if(l){l.innerHTML='';var entries=app.entries||[null];entries.forEach(function(eData){var b=document.createElement('div');b.className='entry-block';b.dataset.ev='doubles';b.innerHTML=buildEntryHTML('doubles',eData);l.appendChild(b);bindAgeEvents(b,'doubles');});updateEntryLabels('doubles');}}
 updateAddEntryBtn(currentEvent);}
 
 
