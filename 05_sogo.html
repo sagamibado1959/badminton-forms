@@ -125,7 +125,7 @@ input:focus,select:focus{border-color:#0071e3;box-shadow:0 0 0 2px rgba(0,113,22
   <div class="page active" id="page-top">
     <div class="page-title" style="margin-top:1rem"><h2>相模原総合バドミントン選手権大会</h2><p>下のボタンから申し込みを開始してください</p></div>
     <div id="closed-banner" class="section-card" style="display:none;background:#fff3cd;border-color:#ffc107;text-align:center;padding:1.5rem"><p id="closed-title" style="font-weight:600;color:#856404;font-size:16px">⚠️ 現在、申込受付を停止しています</p><p style="color:#856404;font-size:13px;margin-top:4px">受付期間外のためお申込みいただけません</p></div>
-    <div class="section-card" style="padding:1rem"><p style="font-size:13px;color:#6e6e73;margin-bottom:1rem">出場種目：<strong>一般シングルス</strong>　<strong>一般ダブルス</strong></p><p id="period-text" style="display:none;font-size:13px;color:#0a58ca;font-weight:600;margin-bottom:10px"></p><button id="start-form-btn" class="go-confirm-btn" onclick="startForm()" style="width:100%">申し込みを開始する →</button></div>
+    <div class="section-card" style="padding:1rem"><p style="font-size:13px;color:#6e6e73;margin-bottom:1rem">出場種目：<strong>小学生シングルス</strong>　<strong>一般シングルス</strong>　<strong>一般ダブルス</strong></p><p id="period-text" style="display:none;font-size:13px;color:#0a58ca;font-weight:600;margin-bottom:10px"></p><button id="start-form-btn" class="go-confirm-btn" onclick="startForm()" style="width:100%">申し込みを開始する →</button></div>
   </div>
 
   <div class="page" id="page-search">
@@ -150,8 +150,9 @@ input:focus,select:focus{border-color:#0071e3;box-shadow:0 0 0 2px rgba(0,113,22
       <div class="field-group"><div class="field"><label>メールアドレス <span class="req">*</span></label><input id="rep-email" type="email" placeholder="example@email.com"></div><div class="field"><label>電話番号 <span class="req">*</span></label><input id="rep-tel" type="tel" placeholder="090-0000-0000"></div></div>
       <div class="field-group full"><div class="field"><label>住所 <span class="req">*</span></label><input id="rep-addr" type="text" placeholder="神奈川県相模原市〇〇区…"></div></div>
     </div>
-    <div class="tab-row" id="event-tabs" role="tablist"><button class="tab active" onclick="switchTab('singles')">一般シングルス</button><button class="tab" onclick="switchTab('doubles')">一般ダブルス</button></div>
-    <div id="panel-singles" class="tab-panel active"><div id="entry-list-singles"></div></div>
+    <div class="tab-row" id="event-tabs" role="tablist"><button class="tab active" onclick="switchTab('elementary')">小学生シングルス</button><button class="tab" onclick="switchTab('singles')">一般シングルス</button><button class="tab" onclick="switchTab('doubles')">一般ダブルス</button></div>
+    <div id="panel-elementary" class="tab-panel active"><div class="section-card"><div class="section-title">参加選手一覧 <span class="count-badge" id="player-count">0名</span></div><div class="notice">最大30名まで一括申込可能</div><div id="player-list"></div><button class="add-btn" id="add-player-btn" onclick="addPlayer()">＋ 選手を追加</button></div></div>
+    <div id="panel-singles" class="tab-panel"><div id="entry-list-singles"></div></div>
     <div id="panel-doubles" class="tab-panel"><div id="entry-list-doubles"></div></div>
         <div class="btn-row">
       <button class="add-entry-btn" id="add-entry-btn" onclick="addEntry()" style="display:none">＋ <span id="add-entry-label">エントリーを追加</span></button>
@@ -193,7 +194,7 @@ input:focus,select:focus{border-color:#0071e3;box-shadow:0 0 0 2px rgba(0,113,22
         <div id="period-save-msg" style="font-size:13px;margin-top:8px"></div>
       </div>
       <div class="section-card"><div class="section-title">手動で受付を停止する（ONで受付／OFFで強制停止）</div>
-        <div class="toggle-row"><div><p style="font-size:14px;font-weight:600">相模原総合バドミントン選手権大会</p><p style="font-size:12px;color:#6e6e73;margin-top:2px">一般シングルス　一般ダブルス</p></div>
+        <div class="toggle-row"><div><p style="font-size:14px;font-weight:600">相模原総合バドミントン選手権大会</p><p style="font-size:12px;color:#6e6e73;margin-top:2px">小学生シングルス　一般シングルス　一般ダブルス</p></div>
           <div class="toggle-wrap"><span class="toggle-label open" id="status-label">受付中</span>
             <label class="toggle"><input type="checkbox" id="status-toggle" checked onchange="toggleStatus()"><span class="toggle-slider"></span></label>
           </div></div></div>
@@ -545,8 +546,8 @@ const GAS_URL='https://script.google.com/macros/s/AKfycbwAJwlm94Ug6v2UREWFnJUGbF
 const ADMIN_PASSWORD='sagamibado1959';
 const TOURNAMENT_KEY='sogo';
 const TOURNAMENT_NAME='相模原総合バドミントン選手権大会';
-const EVENTS=["singles", "doubles"];
-currentEvent='singles';
+const EVENTS=["elementary", "singles", "doubles"];
+currentEvent='elementary';
 
 function switchTab(ev){currentEvent=ev;document.querySelectorAll('#event-tabs .tab').forEach(function(b,i){b.classList.toggle('active',EVENTS[i]===ev);});document.querySelectorAll('[id^="panel-"]').forEach(function(p){p.classList.remove('active');});document.getElementById('panel-'+ev).classList.add('active');updateAddEntryBtn(ev);}
 
