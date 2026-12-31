@@ -142,7 +142,7 @@ input:focus,select:focus{border-color:#0071e3;box-shadow:0 0 0 2px rgba(0,113,22
     <div class="section-card"><div class="section-title">申込代表者</div>
       <div id="prefill-box" style="background:#f0f7ff;border:1px solid #b6d4fe;border-radius:10px;padding:12px 14px;margin-bottom:14px">
         <div style="font-weight:700;font-size:14px;margin-bottom:4px">過去の申込から仮入力（任意）</div>
-        <div style="font-size:12px;color:#555;margin-bottom:8px">以前の申込と同じ「代表者氏名」と「メールアドレス」を下の欄に入力して押すと、代表者情報と前回のエントリーを仮入力します。一致しない場合は何も表示されません。</div>
+        <div style="font-size:12px;color:#555;margin-bottom:8px">以前の申込と同じ「代表者氏名」を下の欄に入力して押すと（前回メールアドレスを登録している場合は、メールアドレスも入力してください）、代表者情報と前回のエントリーを仮入力します。一致しない場合は何も表示されません。</div>
         <button type="button" onclick="doPrefill()" style="padding:8px 14px;border:0;border-radius:8px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer">過去の申込から仮入力する</button>
         <div id="prefill-msg" style="font-size:13px;margin-top:8px;display:none"></div>
       </div>
@@ -576,7 +576,7 @@ async function doPrefill(){
   function show(t,ok){if(!msg)return;msg.style.display='block';msg.style.color=ok?'#1a7f37':'#d70015';msg.textContent=t;}
   var name=(document.getElementById('rep-name').value||'').trim();
   var mail=(document.getElementById('rep-email').value||'').trim();
-  if(!name||!mail){show('先に「代表者氏名」と「メールアドレス」を入力してください。',false);return;}
+  if(!name){show('先に「代表者氏名」を入力してください。（メールアドレスは、前回登録している場合のみ必要です）',false);return;}
   if(editingId){show('変更モードでは使えません。',false);return;}
   prefillBusy=true;show('照会中…',true);
   try{
