@@ -580,7 +580,7 @@ if(app.eventKey==='mixed'){var l=document.getElementById('entry-list-mixed');if(
 updateAddEntryBtn(currentEvent);}
 
 
-var prefillBusy=false;
+var prefillBusy=false,prefillKey='',prefillPart=0,prefillParts=1;
 async function doPrefill(){
   if(prefillBusy)return;
   var msg=document.getElementById('prefill-msg');
@@ -592,14 +592,16 @@ async function doPrefill(){
   prefillBusy=true;show('照会中…',true);
   try{
     var ev=currentEvent||EVENTS[0];
-    var res=await gasPost({action:'prefill',repName:name,repEmail:mail,eventKey:ev});
+    var key=(name+'|'+mail).toLowerCase();var want=(key===prefillKey&&prefillParts>1)?(prefillPart+1)%prefillParts:0;
+    var res=await gasPost({action:'prefill',repName:name,repEmail:mail,eventKey:ev,part:want});
     if(!res||!res.ok)throw new Error('server');
     if(!res.found){show('一致する過去の申込が見つかりませんでした。氏名・メールアドレスが前回の申込と同じか確認してください。',false);return;}
     sv('rep-club',res.repClub);sv('rep-tel',res.repTel);sv('rep-addr',res.repAddr);
     if(typeof bindTelInputs==='function')bindTelInputs();
+    prefillKey=key;prefillPart=res.part||0;prefillParts=res.parts||1;
     var n=0;
     if(res.entries&&res.entries.length){initFormForEdit({eventKey:ev,entries:res.entries});n=res.entries.length;}
-    show('前回の内容を仮入力しました（代表者情報'+(n?'＋エントリー'+n+'件':'')+'）。内容を確認・修正してから送信してください。',true);
+    show('前回の内容を仮入力しました（代表者情報'+(n?'＋エントリー'+n+'件':'')+'）。内容を確認・修正してから送信してください。'+(prefillParts>1?'　※前回は申込が'+prefillParts+'件に分かれています（今は'+(prefillPart+1)+'件目）。続きを入力するには、このボタンをもう一度押してください。':''),true);
   }catch(e){show('照会に失敗しました。時間をおいてもう一度お試しください。',false);}
   finally{prefillBusy=false;}
 }
