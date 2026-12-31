@@ -683,6 +683,51 @@ try{var action=editingId?'update':'submit';var res=await gasPost(Object.assign({
 
 window.addEventListener('DOMContentLoaded',function(){renderTop();loadPeriod();setInterval(applyPeriod,30000);setTimeout(bindTelInputs,200);});
 
+
+// ── 選手の自動入力：氏名（姓・名）と生年月日がそろったら、過去の申込から同じ選手の情報を探して空欄に入れる ──
+(function(){
+  var seq=0;
+  function parse(t){
+    var cls=(typeof t.className==='string'?t.className:'').split(/\s+/);
+    for(var i=0;i<cls.length;i++){var m=cls[i].match(/^(.+-)(sei|mei|dob)$/);if(m)return m[1];}
+    return null;
+  }
+  function findBox(t,px){
+    var c=t.parentElement;
+    while(c&&c!==document.body){
+      if(c.querySelectorAll('.'+px+'sei').length===1&&c.querySelector('.'+px+'mei')&&c.querySelector('.'+px+'dob'))return c;
+      if(c.querySelectorAll('.'+px+'sei').length>1)return null;
+      c=c.parentElement;
+    }
+    return null;
+  }
+  function setVal(el,v){
+    if(!el||!v||el.value)return false;
+    if(el.tagName==='SELECT'){var ok=false;Array.prototype.forEach.call(el.options,function(o){if(o.value===v||o.text===v)ok=true;});if(!ok)return false;}
+    el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:false}));return true;
+  }
+  document.addEventListener('change',async function(e){
+    var t=e.target;if(!t||t.tagName!=='INPUT')return;
+    var px=parse(t);if(!px)return;
+    var box=findBox(t,px);if(!box)return;
+    var sei=(box.querySelector('.'+px+'sei').value||'').trim();
+    var mei=(box.querySelector('.'+px+'mei').value||'').trim();
+    var dob=(box.querySelector('.'+px+'dob').value||'').trim();
+    if(!sei||!mei||!dob)return;
+    var my=++seq;
+    var note=box.querySelector('.lookup-note');
+    if(!note){note=document.createElement('div');note.className='lookup-note';note.style.cssText='font-size:12px;margin:6px 0;color:#1a7f37';box.appendChild(note);}
+    try{
+      var res=await gasPost({action:'findplayer',sei:sei,mei:mei,dob:dob});
+      if(my!==seq)return;
+      if(!res||!res.found||!res.player){note.textContent='';return;}
+      var p=res.player,n=0;
+      ['fsei','fmei','club','tel','addr','email'].forEach(function(f){if(setVal(box.querySelector('.'+px+f),p[f]))n++;});
+      if(setVal(box.querySelector('select.'+px+'gender'),p.gender))n++;
+      if(n)note.textContent='過去の申込から'+n+'項目を入力しました。内容を確認してください。';
+    }catch(err){note.textContent='';}
+  });
+})();
 </script>
 </body>
 </html>
